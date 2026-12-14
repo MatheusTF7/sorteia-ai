@@ -240,7 +240,13 @@
 
           <q-separator class="q-mx-lg" />
 
-          <q-card-section class="q-pa-lg">
+          <q-card-section
+            ref="resultSection"
+            class="q-pa-lg"
+            role="region"
+            :aria-label="t('prizes.result.title')"
+            tabindex="-1"
+          >
             <div class="text-h6 text-weight-bold q-mb-md">
               {{ t('prizes.result.title') }}
             </div>
@@ -387,8 +393,10 @@ import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { useSavedConfigs } from 'src/composables/useSavedConfigs';
+import { useResultFocus } from 'src/composables/useResultFocus';
 
 const { t } = useI18n();
+const { resultSection, focusResult } = useResultFocus();
 const $q = useQuasar();
 
 interface SavedList {
@@ -556,6 +564,7 @@ function runDraw() {
 
     results.value.push(drawResult);
   }
+  focusResult();
 }
 </script>
 

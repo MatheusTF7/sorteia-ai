@@ -66,8 +66,8 @@
     </div>
 
     <!-- Status Message -->
-    <transition name="fade" mode="out-in">
-      <div class="q-mb-lg" :key="statusKey">
+    <transition name="fade" mode="out-in" @after-enter="focusStarterResult">
+      <div ref="resultSection" class="q-mb-lg" :key="statusKey" tabindex="-1">
         <div v-if="!gameStarted" class="text-body1 text-grey-6">
           {{ t('tictactoe.pressToStart') }}
         </div>
@@ -187,8 +187,11 @@
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
+import { useResultFocus } from 'src/composables/useResultFocus';
 
 const { t } = useI18n();
+const { resultSection, focusResult } = useResultFocus();
+let shouldFocusStarter = false;
 const $q = useQuasar();
 
 const WINNING_COMBINATIONS: [number, number, number][] = [
@@ -235,6 +238,7 @@ const currentPlayerName = computed(() =>
 );
 
 function startGame() {
+  shouldFocusStarter = true;
   currentPlayer.value = Math.random() < 0.5 ? 'X' : 'O';
   board.value = Array(9).fill(null);
   winningCells.value = [];
@@ -282,6 +286,7 @@ function resolveWinningCells() {
 }
 
 function newGame() {
+  shouldFocusStarter = true;
   currentPlayer.value = Math.random() < 0.5 ? 'X' : 'O';
   board.value = Array(9).fill(null);
   winningCells.value = [];
@@ -290,11 +295,18 @@ function newGame() {
 }
 
 function resetAll() {
+  shouldFocusStarter = false;
   board.value = Array(9).fill(null);
   winningCells.value = [];
   scores.value = { X: 0, O: 0, draws: 0 };
   gameStarted.value = false;
   statusKey.value++;
+}
+
+function focusStarterResult() {
+  if (!shouldFocusStarter) return;
+  shouldFocusStarter = false;
+  focusResult();
 }
 </script>
 

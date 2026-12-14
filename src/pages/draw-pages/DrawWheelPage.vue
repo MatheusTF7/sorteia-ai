@@ -301,13 +301,15 @@
               </svg>
             </div>
 
-            <transition name="winner" mode="out-in">
+            <transition name="winner" mode="out-in" @after-enter="winner && focusResult()">
               <div
                 v-if="winner"
+                ref="resultSection"
                 :key="winner.id"
                 class="winner-panel text-center q-mt-md q-pa-md"
                 role="status"
                 aria-live="polite"
+                tabindex="-1"
               >
                 <div class="text-caption text-uppercase text-weight-bold winner-kicker">
                   {{ t('wheel.winner') }}
@@ -488,6 +490,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { useSavedConfigs } from 'src/composables/useSavedConfigs';
+import { useResultFocus } from 'src/composables/useResultFocus';
 
 interface WheelItem {
   id: string;
@@ -570,6 +573,7 @@ const loadDialogOpen = ref(false);
 const saveDialogOpen = ref(false);
 const saveListName = ref('');
 const wheelStageRef = ref<HTMLElement | null>(null);
+const { resultSection, focusResult } = useResultFocus();
 const loadTab = ref<'saved' | 'system'>('saved');
 const systemPresets = ref<SystemPreset[]>([]);
 const presetsLoading = ref(false);
@@ -582,9 +586,7 @@ const totalWeight = computed(() =>
   items.value.reduce((total, item) => total + safeWeight(item.weight), 0),
 );
 const hasBlankItem = computed(() => items.value.some((item) => !item.label.trim()));
-const canSpin = computed(
-  () => items.value.length > 0 && !isSpinning.value && !hasBlankItem.value,
-);
+const canSpin = computed(() => items.value.length > 0 && !isSpinning.value && !hasBlankItem.value);
 const optionsScrollHeight = computed(() => `${Math.min(items.value.length * 78, 480)}px`);
 const scrollThumbStyle = {
   right: '1px',

@@ -91,7 +91,11 @@
 
             <!-- Current Number Display -->
             <div class="text-center q-mb-lg">
-              <transition name="bingo-pop" mode="out-in">
+              <transition
+                name="bingo-pop"
+                mode="out-in"
+                @after-enter="!suspenseAnimating && lastDrawnNumber !== null && focusResult()"
+              >
                 <div
                   v-if="suspenseAnimating"
                   key="suspense"
@@ -101,9 +105,11 @@
                 </div>
                 <div
                   v-else-if="lastDrawnNumber !== null"
+                  ref="resultSection"
                   :key="lastDrawnNumber"
                   class="bingo-ball q-mx-auto"
                   :class="getBallColorClass(lastDrawnNumber)"
+                  tabindex="-1"
                 >
                   <div class="bingo-ball__letter">{{ getLetterForNumber(lastDrawnNumber) }}</div>
                   <div class="bingo-ball__number">{{ lastDrawnNumber }}</div>
@@ -556,8 +562,10 @@
 import { ref, computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
+import { useResultFocus } from 'src/composables/useResultFocus';
 
 const { t, locale } = useI18n();
+const { resultSection, focusResult } = useResultFocus();
 const $q = useQuasar();
 
 // ─── Role selection ──────────────────────────────────────────────────────────

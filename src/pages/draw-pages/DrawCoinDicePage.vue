@@ -278,8 +278,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useResultFocus } from 'src/composables/useResultFocus';
 
 type DrawMode = 'coin' | 'dice';
 type CoinSide = 'heads' | 'tails';
@@ -309,7 +310,7 @@ const isAnimating = ref(false);
 const coinAnimationKey = ref(0);
 const diceAnimationKey = ref(0);
 const history = ref<HistoryEntry[]>([]);
-const resultStage = ref<HTMLElement | null>(null);
+const { resultSection: resultStage, focusResult } = useResultFocus();
 let animationTimer: ReturnType<typeof setTimeout> | undefined;
 let shuffleTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -438,13 +439,6 @@ function rollDice() {
     },
     1050 + diceQuantity.value * 70,
   );
-}
-
-function focusResult() {
-  void nextTick(() => {
-    resultStage.value?.focus({ preventScroll: true });
-    resultStage.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
 }
 
 function createDiceValues() {

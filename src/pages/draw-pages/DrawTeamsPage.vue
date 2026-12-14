@@ -128,7 +128,7 @@
       <div class="col-12 col-md-6">
         <q-card flat class="card shadow-modern">
           <q-card-section class="q-pa-lg">
-            <div class="text-h6 text-weight-bold q-mb-lg">Configuração</div>
+            <div class="text-h6 text-weight-bold q-mb-lg">{{ t('teams.config.title') }}</div>
 
             <q-btn-toggle
               v-model="groupingMode"
@@ -191,13 +191,33 @@
             </div>
 
             <q-toggle
+              v-model="cardTable"
+              :label="t('teams.config.cardTable')"
+              class="text-weight-medium"
+              color="primary"
+            />
+            <p v-if="cardTable" class="text-caption text-grey-6 q-mt-xs">
+              {{ t('teams.config.cardTableHint') }}
+            </p>
+            <p v-if="cardTable && !hasTwoTeams" class="text-caption text-negative" role="status">
+              {{ t('teams.config.needsTwoTeams') }}
+            </p>
+
+            <q-toggle
               v-model="defineStarter"
               :label="t('teams.config.defineStarter')"
-              class="text-weight-medium q-mb-lg"
+              class="text-weight-medium"
+              color="primary"
+            />
+            <q-toggle
+              v-if="defineStarter"
+              v-model="initialTeamsStarter"
+              :label="t('teams.config.initialTeamsStarter')"
+              class="text-weight-medium"
               color="primary"
             />
 
-            <div class="row q-col-gutter-md">
+            <div class="row q-col-gutter-md q-mt-md">
               <div class="col-12 col-sm-6">
                 <q-btn
                   class="full-width q-py-sm text-weight-bold"
@@ -247,6 +267,13 @@
             </div>
 
             <div v-else class="row q-col-gutter-md">
+              <div v-if="cardTable && tableSeats.length" class="col-12">
+                <CardTableSeats :seats="tableSeats" :starter="starter" />
+              </div>
+              <div v-if="starter" class="col-12 text-weight-medium" role="status">
+                <q-icon name="star" color="amber-8" class="q-mr-xs" />
+                {{ t('teams.starterLabel') }}: {{ starter }}
+              </div>
               <div v-for="(team, index) in teams" :key="index" class="col-12">
                 <q-card
                   flat
@@ -258,10 +285,22 @@
                     :class="$q.dark.isActive ? 'text-indigo-3' : 'text-indigo-8'"
                   >
                     <q-icon name="flag" class="q-mr-sm" size="sm" />
-                    Time {{ index + 1 }}
+                    {{ t('teams.result.team', { n: index + 1 }) }}
                     <q-chip dense class="text-caption">{{
                       t('teams.result.members', { n: team.length })
                     }}</q-chip>
+                    <q-chip
+                      v-if="cardTable"
+                      dense
+                      :color="index < 2 ? 'primary' : 'grey-7'"
+                      text-color="white"
+                    >
+                      {{
+                        index < 2
+                          ? t('teams.table.initial')
+                          : t('teams.table.waiting', { n: index - 1 })
+                      }}
+                    </q-chip>
                   </div>
 
                   <div class="row q-gutter-sm">
@@ -387,11 +426,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { useSavedConfigs } from 'src/composables/useSavedConfigs';
 import { useResultFocus } from 'src/composables/useResultFocus';
+import CardTableSeats from 'src/components/CardTableSeats.vue';
+import { drawTableSeats, getStarterCandidates } from 'src/utils/team-table';
+import type { TableSeat } from 'src/utils/team-table';
 
 interface SavedList {
   [key: string]: string | string[] | boolean;
@@ -411,6 +453,9 @@ const participants = ref<string[]>([]);
 const teamSize = ref<number>(2);
 const teams = ref<string[][]>([]);
 const defineStarter = ref(true);
+const initialTeamsStarter = ref(true);
+const cardTable = ref(false);
+const tableSeats = ref<TableSeat[]>([]);
 const starter = ref<string | null>(null);
 const teamLeaders = ref<string[]>([]);
 const groupingMode = ref<'size' | 'leaders'>('size');
@@ -482,37 +527,17 @@ function saveCurrentList() {
 }
 
 // ─── Starter logic ───────────────────────────────────────────────────────────
-function computeStarterCandidates(fromTeams: string[][]) {
-  const candidates: string[] = [];
-  if (!fromTeams || fromTeams.length === 0) return candidates;
+const starterCandidates = computed(() =>
+  getStarterCandidates(teams.value, teamSize.value, initialTeamsStarter.value),
+);
 
-  fromTeams.forEach((team) => {
-    if (team.length === teamSize.value) {
-      candidates.push(...team);
-    }
-  });
-
-  if (candidates.length === 0) {
-    const maxSize = Math.max(...fromTeams.map((t) => t.length));
-    fromTeams.forEach((team) => {
-      if (team.length === maxSize) {
-        candidates.push(...team);
-      }
-    });
-  }
-
-  return candidates;
-}
-
-const starterCandidates = computed(() => computeStarterCandidates(teams.value));
-
-function pickStarter(fromTeams?: string[][]) {
+function pickStarter(focus = true) {
   if (!defineStarter.value) {
     starter.value = null;
     return;
   }
 
-  const pool = fromTeams ? computeStarterCandidates(fromTeams) : starterCandidates.value;
+  const pool = starterCandidates.value;
   if (!pool || pool.length === 0) {
     starter.value = null;
     return;
@@ -520,8 +545,20 @@ function pickStarter(fromTeams?: string[][]) {
 
   const idx = Math.floor(Math.random() * pool.length);
   starter.value = pool[idx]!;
-  if (!fromTeams) focusResult();
+  if (focus) focusResult();
 }
+
+watch([defineStarter, initialTeamsStarter], () => pickStarter(false));
+
+watch(
+  [participants, teamLeaders, teamSize, groupingMode, cardTable],
+  () => {
+    teams.value = [];
+    tableSeats.value = [];
+    starter.value = null;
+  },
+  { deep: true },
+);
 
 // ─── Participants ─────────────────────────────────────────────────────────────
 function addParticipant() {
@@ -546,9 +583,17 @@ function removeParticipant(index: number) {
   participants.value.splice(index, 1);
 }
 
+const hasTwoTeams = computed(() =>
+  groupingMode.value === 'leaders'
+    ? teamLeaders.value.length >= 2
+    : Math.max(Math.ceil(participants.value.length / teamSize.value), teamLeaders.value.length) >=
+      2,
+);
+
 const isValidConfiguration = computed(() => {
   if (participants.value.length < 2) return false;
-  if (!teamSize.value || teamSize.value < 1) return false;
+  if (!Number.isInteger(teamSize.value) || teamSize.value < 1) return false;
+  if (cardTable.value && !hasTwoTeams.value) return false;
   if (groupingMode.value === 'leaders') {
     return teamLeaders.value.length >= 2;
   }
@@ -556,6 +601,7 @@ const isValidConfiguration = computed(() => {
 });
 
 function generateTeams() {
+  if (!isValidConfiguration.value) return;
   const leaders = [...teamLeaders.value];
   const others = participants.value.filter((p) => !teamLeaders.value.includes(p));
 
@@ -590,7 +636,6 @@ function generateTeams() {
     }
 
     teams.value = result;
-    pickStarter(result);
   } else {
     // Mode: by size — leaders get one slot each, guaranteed on separate teams
     const baseCount = Math.ceil(participants.value.length / teamSize.value);
@@ -613,8 +658,9 @@ function generateTeams() {
     }
 
     teams.value = result;
-    pickStarter(result);
   }
+  tableSeats.value = cardTable.value ? drawTableSeats(teams.value) : [];
+  pickStarter(false);
   focusResult();
 }
 </script>

@@ -349,6 +349,12 @@ export default {
     noParticipants: 'Nenhum participante adicionado',
     preconfig: 'Pre config',
     config: {
+      title: 'Configuração',
+      cardTable: 'Mesa de baralho: sortear posições',
+      cardTableHint:
+        'Os dois primeiros times começam na mesa, em assentos alternados. Nas duplas, parceiros ficam frente a frente. Os demais times formam a fila da vez.',
+      needsTwoTeams: 'Forme pelo menos dois times para sortear a mesa.',
+      initialTeamsStarter: 'Iniciante apenas entre os dois times iniciais',
       teamCount: 'Número de times',
       teamSize: 'Tamanho do time',
       defineStarter: 'Definir iniciante',
@@ -364,8 +370,18 @@ export default {
     },
     result: {
       title: 'Resultado',
+      team: 'Time {n}',
       members: '0 membros | 1 membro | {n} membros',
       none: 'Nenhum time gerado ainda',
+    },
+    table: {
+      title: 'Posições na mesa',
+      hint: 'Assentos numerados em sentido horário, começando pelo topo da mesa.',
+      clockwise: 'Jogadores em sentido horário',
+      seat: 'Assento {n}',
+      empty: 'Vago',
+      initial: 'Inicial',
+      waiting: 'Da vez · {n}º na fila',
     },
     starterLabel: 'Iniciante',
     makeLeader: 'Marcar como cabeça de time',

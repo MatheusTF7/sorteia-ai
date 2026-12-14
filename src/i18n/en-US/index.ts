@@ -350,6 +350,12 @@ export default {
     noParticipants: 'No participants added',
     preconfig: 'Pre config',
     config: {
+      title: 'Settings',
+      cardTable: 'Card table: draw seating positions',
+      cardTableHint:
+        'The first two teams start at the table in alternating seats. With pairs, teammates face each other. The remaining teams join the waiting queue.',
+      needsTwoTeams: 'Form at least two teams to draw seating positions.',
+      initialTeamsStarter: 'Pick the starter from the first two teams only',
       teamCount: 'Number of teams',
       teamSize: 'Team size',
       defineStarter: 'Define starter',
@@ -365,8 +371,18 @@ export default {
     },
     result: {
       title: 'Result',
+      team: 'Team {n}',
       members: '0 members | 1 member | {n} members',
       none: 'No teams generated yet',
+    },
+    table: {
+      title: 'Table seating',
+      hint: 'Seats are numbered clockwise, starting at the top of the table.',
+      clockwise: 'Players in clockwise order',
+      seat: 'Seat {n}',
+      empty: 'Empty',
+      initial: 'Opening team',
+      waiting: 'Up next · #{n} in queue',
     },
     starterLabel: 'Starter',
     makeLeader: 'Mark as team leader',
